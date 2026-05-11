@@ -1,0 +1,580 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+  <title>Digital Crescograph | Plant Growth Monitor</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+    body {
+      background: linear-gradient(145deg, #1a2f1f 0%, #2d4a2c 100%);
+      font-family: 'Segoe UI', Roboto, 'Helvetica Neue', system-ui, sans-serif;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      padding: 20px;
+      margin: 0;
+    }
+    .glass-container {
+      max-width: 1000px;
+      width: 100%;
+      background: rgba(255, 255, 255, 0.1);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border-radius: 48px;
+      padding: 30px 28px;
+      box-shadow: 0 30px 50px rgba(0, 0, 0, 0.5), inset 0 0 20px rgba(255, 255, 200, 0.15);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      color: #f0f7ea;
+    }
+    h1 {
+      font-size: 2.7rem;
+      font-weight: 600;
+      text-align: center;
+      letter-spacing: 2px;
+      background: linear-gradient(to right, #e9f5d9, #b9e6a5);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      margin-bottom: 8px;
+      text-shadow: 0 4px 12px rgba(0,0,0,0.4);
+    }
+    .subtitle {
+      text-align: center;
+      font-size: 1.1rem;
+      color: #cfebc7;
+      margin-bottom: 35px;
+      border-bottom: 1px dashed #6f9e6f;
+      padding-bottom: 15px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+    .dashboard {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 22px;
+      margin-bottom: 40px;
+    }
+    .card {
+      background: rgba(10, 25, 10, 0.55);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border-radius: 32px;
+      padding: 22px 18px;
+      text-align: center;
+      box-shadow: 0 15px 30px rgba(0, 0, 0, 0.5), inset 0 1px 1px rgba(255, 255, 255, 0.3);
+      border: 1px solid rgba(180, 215, 150, 0.25);
+      transition: transform 0.25s ease, box-shadow 0.3s;
+    }
+    .card:hover {
+      transform: translateY(-6px);
+      box-shadow: 0 22px 40px rgba(0, 0, 0, 0.7), inset 0 0 12px #b0e57c;
+    }
+    .card-icon {
+      font-size: 2.6rem;
+      margin-bottom: 8px;
+    }
+    .card h3 {
+      font-size: 1.2rem;
+      text-transform: uppercase;
+      letter-spacing: 1.5px;
+      font-weight: 400;
+      color: #bcdbb0;
+      margin-bottom: 12px;
+    }
+    .value {
+      font-size: 3.4rem;
+      font-weight: 700;
+      color: #f5ffe0;
+      line-height: 1.1;
+      text-shadow: 0 0 15px #8bc34a;
+    }
+    .unit {
+      font-size: 1.2rem;
+      font-weight: 400;
+      color: #b0cf9c;
+      margin-left: 4px;
+    }
+    .update-bar {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 18px;
+      flex-wrap: wrap;
+      margin: 25px 0 35px;
+      background: rgba(0, 0, 0, 0.3);
+      padding: 14px 20px;
+      border-radius: 50px;
+      backdrop-filter: blur(8px);
+    }
+    .status-led {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: #ffb74d;
+      box-shadow: 0 0 15px #ffa726;
+      animation: pulse 1.5s infinite;
+    }
+    .connected .status-led {
+      background: #76ff03;
+      box-shadow: 0 0 22px #76ff03;
+    }
+    @keyframes pulse {
+      0% { opacity: 0.7; transform: scale(0.95); }
+      50% { opacity: 1; transform: scale(1.2); background: #ffb300; }
+      100% { opacity: 0.7; transform: scale(0.95); }
+    }
+    .connected .status-led {
+      animation: pulseConnected 1.2s infinite;
+    }
+    @keyframes pulseConnected {
+      0% { opacity: 0.9; transform: scale(1); }
+      50% { opacity: 1; transform: scale(1.3); background: #b0ff57; }
+      100% { opacity: 0.9; transform: scale(1); }
+    }
+    .btn-group {
+      display: flex;
+      gap: 15px;
+      flex-wrap: wrap;
+      justify-content: center;
+      margin: 12px 0;
+    }
+    .btn {
+      background: rgba(220, 240, 210, 0.15);
+      border: 1px solid #9fcc8b;
+      color: #e2ffce;
+      padding: 12px 28px;
+      border-radius: 40px;
+      font-weight: 600;
+      font-size: 1rem;
+      backdrop-filter: blur(10px);
+      cursor: pointer;
+      transition: all 0.25s;
+      letter-spacing: 0.8px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(30, 50, 25, 0.7);
+    }
+    .btn:hover {
+      background: #5e8c4a;
+      border-color: #d4ffb0;
+      color: white;
+      box-shadow: 0 0 18px #7cb342;
+    }
+    .btn:active {
+      transform: scale(0.96);
+    }
+    .code-section {
+      margin-top: 30px;
+      background: rgba(0, 0, 0, 0.5);
+      border-radius: 28px;
+      padding: 20px;
+      backdrop-filter: blur(16px);
+      border: 1px solid #56803b;
+    }
+    .code-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+    .code-header h2 {
+      font-weight: 500;
+      color: #dcedc8;
+      font-size: 1.5rem;
+    }
+    pre {
+      background: #0f1e0c;
+      color: #e2f0c0;
+      padding: 18px;
+      border-radius: 20px;
+      overflow-x: auto;
+      font-family: 'Fira Code', 'Courier New', monospace;
+      font-size: 0.9rem;
+      line-height: 1.5;
+      border: 1px solid #446d3a;
+      white-space: pre-wrap;
+      word-break: break-word;
+      max-height: 380px;
+      overflow-y: auto;
+    }
+    .copy-btn {
+      background: #2e4a21;
+      border: none;
+      color: #f1ffdb;
+      padding: 8px 18px;
+      border-radius: 20px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+    .copy-btn:hover {
+      background: #527a3a;
+    }
+    .integration-note {
+      margin-top: 18px;
+      background: rgba(70, 100, 50, 0.4);
+      border-radius: 18px;
+      padding: 14px 18px;
+      font-size: 0.95rem;
+      color: #d4efc0;
+    }
+    footer {
+      text-align: center;
+      margin-top: 20px;
+      opacity: 0.8;
+      font-size: 0.85rem;
+    }
+  </style>
+</head>
+<body>
+<div class="glass-container">
+  <h1>🌱 DIGITAL CRESCOGRAPH</h1>
+  <div class="subtitle">
+    <span>Arduino UNO · DHT22 · VL53L4CD</span>
+  </div>
+
+  <!-- Live Sensor Dashboard -->
+  <div class="dashboard">
+    <div class="card" id="heightCard">
+      <div class="card-icon">📏</div>
+      <h3>Plant Height</h3>
+      <div><span class="value" id="heightValue">--</span><span class="unit">mm</span></div>
+      <small style="color:#b8d9a2;">distance sensor</small>
+    </div>
+    <div class="card">
+      <div class="card-icon">🌡️</div>
+      <h3>Temperature</h3>
+      <div><span class="value" id="tempValue">--</span><span class="unit">°C</span></div>
+    </div>
+    <div class="card">
+      <div class="card-icon">💧</div>
+      <h3>Humidity</h3>
+      <div><span class="value" id="humValue">--</span><span class="unit">%</span></div>
+    </div>
+  </div>
+
+  <!-- Connection & Control Panel -->
+  <div class="update-bar" id="connectionIndicator">
+    <span class="status-led" id="led"></span>
+    <span id="connectionText" style="font-weight:500;">Disconnected</span>
+    <span style="margin-left:auto; font-size:0.9rem;" id="portDisplay">—</span>
+  </div>
+
+  <div class="btn-group">
+    <button class="btn" id="connectBtn">🔌 Connect Arduino</button>
+    <button class="btn" id="disconnectBtn">⏹️ Disconnect</button>
+    <button class="btn" id="refreshBtn">🔄 Request Live Data</button>
+  </div>
+  <p style="text-align:center; font-size:0.9rem; color:#bcdbb0; margin-top:6px;">
+    ⚡ Connect via USB serial (Web Serial API) · Chrome/Edge recommended
+  </p>
+
+  <!-- Arduino Code Display -->
+  <div class="code-section">
+    <div class="code-header">
+      <h2>📜 Arduino Code (Upload to UNO)</h2>
+      <button class="copy-btn" id="copyCodeBtn">📋 Copy Code</button>
+    </div>
+    <pre id="arduinoCode">
+#include &lt;Wire.h&gt;
+#include &lt;VL53L4CD.h&gt;   // STM VL53L4CD library
+#include &lt;DHT.h&gt;
+
+#define DHTPIN 2
+#define DHTTYPE DHT22
+DHT dht(DHTPIN, DHTTYPE);
+
+VL53L4CD sensor_vl53l4cd;
+float plantHeight_mm = 0.0;
+float temperature = 0.0;
+float humidity = 0.0;
+
+// Calibration: distance from sensor to ground (no plant) in mm
+const float SENSOR_TO_GROUND_MM = 300.0;
+
+void setup() {
+  Serial.begin(115200);
+  while (!Serial);
+  
+  dht.begin();
+  
+  Wire.begin();
+  sensor_vl53l4cd.begin();
+  sensor_vl53l4cd.VL53L4CD_Off();
+  delay(100);
+  sensor_vl53l4cd.InitSensor(0x52); // default address
+  
+  // Optional: set ranging profile
+  sensor_vl53l4cd.VL53L4CD_SetRangeTiming(50, 0);
+  sensor_vl53l4cd.VL53L4CD_StartRanging();
+  
+  delay(500);
+}
+
+void loop() {
+  VL53L4CD_Result_t results;
+  uint8_t dataReady = 0;
+  
+  // Read distance from VL53L4CD
+  sensor_vl53l4cd.VL53L4CD_CheckForDataReady(&dataReady);
+  if (dataReady) {
+    sensor_vl53l4cd.VL53L4CD_GetResult(&results);
+    float distance_mm = results.distance_mm;
+    
+    // Plant height = sensor_to_ground - measured distance
+    if (distance_mm > 0 && distance_mm < SENSOR_TO_GROUND_MM) {
+      plantHeight_mm = SENSOR_TO_GROUND_MM - distance_mm;
+    } else {
+      plantHeight_mm = 0.0; // out of range or no plant
+    }
+    
+    sensor_vl53l4cd.VL53L4CD_ClearInterrupt();
+  }
+  
+  // Read DHT22
+  temperature = dht.readTemperature();
+  humidity = dht.readHumidity();
+  
+  if (isnan(temperature)) temperature = -99.0;
+  if (isnan(humidity)) humidity = -1.0;
+  
+  // Send formatted data over serial: HEIGHT,TEMP,HUM
+  Serial.print("DATA:");
+  Serial.print(plantHeight_mm, 1);
+  Serial.print(",");
+  Serial.print(temperature, 1);
+  Serial.print(",");
+  Serial.println(humidity, 1);
+  
+  delay(800); // update rate ~1.2 Hz
+}
+    </pre>
+  </div>
+
+  <div class="integration-note">
+    <strong>🔗 PC Integration Steps:</strong> 
+    1. Upload the Arduino code above to your UNO (with DHT22 on pin 2, VL53L4CD via I2C).<br>
+    2. Click <strong>"Connect Arduino"</strong> and select the correct COM port.<br>
+    3. The dashboard updates live height (mm), temperature (°C), and humidity (%).<br>
+    4. Ensure sensor is mounted above plant; height = (sensor distance to ground) - (measured distance).
+  </div>
+  <footer>
+    🌿 Digital Crescograph · FE EXTC Project · Arduino + VL53L4CD + DHT22
+  </footer>
+</div>
+
+<script>
+  // ---------- Web Serial API integration ----------
+  let port;
+  let reader;
+  let keepReading = true;
+  const connectBtn = document.getElementById('connectBtn');
+  const disconnectBtn = document.getElementById('disconnectBtn');
+  const refreshBtn = document.getElementById('refreshBtn');
+  const led = document.getElementById('led');
+  const connectionText = document.getElementById('connectionText');
+  const portDisplay = document.getElementById('portDisplay');
+  const connectionIndicator = document.getElementById('connectionIndicator');
+  
+  const heightEl = document.getElementById('heightValue');
+  const tempEl = document.getElementById('tempValue');
+  const humEl = document.getElementById('humValue');
+
+  // Update UI with sensor values
+  function updateDashboard(height, temp, hum) {
+    heightEl.textContent = height;
+    tempEl.textContent = temp;
+    humEl.textContent = hum;
+  }
+
+  // Reset to placeholder
+  function resetDashboard() {
+    heightEl.textContent = '--';
+    tempEl.textContent = '--';
+    humEl.textContent = '--';
+  }
+
+  function setConnectedState(connected, portInfo = '') {
+    if (connected) {
+      connectionIndicator.classList.add('connected');
+      led.classList.add('connected');
+      connectionText.textContent = 'Connected';
+      portDisplay.textContent = portInfo ? `Port: ${portInfo}` : '';
+    } else {
+      connectionIndicator.classList.remove('connected');
+      led.classList.remove('connected');
+      connectionText.textContent = 'Disconnected';
+      portDisplay.textContent = '—';
+    }
+  }
+
+  // Parse serial line: expects "DATA:height,temp,hum"
+  function processLine(line) {
+    if (line.startsWith('DATA:')) {
+      const payload = line.substring(5).trim();
+      const parts = payload.split(',');
+      if (parts.length >= 3) {
+        const height = parseFloat(parts[0]).toFixed(1);
+        const temp = parseFloat(parts[1]).toFixed(1);
+        const hum = parseFloat(parts[2]).toFixed(1);
+        if (!isNaN(height) && !isNaN(temp) && !isNaN(hum)) {
+          updateDashboard(height, temp, hum);
+        }
+      }
+    }
+  }
+
+  async function readSerialLoop() {
+    const textDecoder = new TextDecoderStream();
+    const readableStreamClosed = port.readable.pipeTo(textDecoder.writable);
+    const readerStream = textDecoder.readable.getReader();
+    
+    try {
+      while (port.readable && keepReading) {
+        const { value, done } = await readerStream.read();
+        if (done) {
+          break;
+        }
+        if (value) {
+          const lines = value.split('\n');
+          for (let line of lines) {
+            line = line.trim();
+            if (line.length > 0) {
+              processLine(line);
+            }
+          }
+        }
+      }
+    } catch (error) {
+      console.error('Read error:', error);
+      if (keepReading) {
+        // unexpected disconnect
+        await disconnectSerial();
+      }
+    } finally {
+      readerStream.releaseLock();
+    }
+  }
+
+  async function connectSerial() {
+    try {
+      // Request port with appropriate filters
+      port = await navigator.serial.requestPort();
+      await port.open({ baudRate: 115200 });
+      
+      keepReading = true;
+      setConnectedState(true, 'COM port active');
+      
+      // Start reading loop
+      readSerialLoop().catch(async (err) => {
+        console.error(err);
+        await disconnectSerial();
+      });
+      
+      console.log('Serial connected');
+    } catch (error) {
+      if (error.name === 'NotFoundError' || error.message.includes('cancelled')) {
+        alert('No port selected. Please try again.');
+      } else {
+        alert('Connection failed: ' + error.message);
+      }
+      setConnectedState(false);
+      resetDashboard();
+    }
+  }
+
+  async function disconnectSerial() {
+    keepReading = false;
+    if (reader) {
+      try { reader.cancel(); } catch(e) {}
+      reader = null;
+    }
+    if (port) {
+      try {
+        await port.close();
+      } catch (e) {
+        console.warn('Port close error:', e);
+      }
+      port = null;
+    }
+    setConnectedState(false);
+    resetDashboard();
+    console.log('Disconnected');
+  }
+
+  // Event listeners for buttons
+  connectBtn.addEventListener('click', async () => {
+    if (port) {
+      alert('Already connected. Disconnect first if you want to switch ports.');
+      return;
+    }
+    if (!('serial' in navigator)) {
+      alert('Web Serial API not supported. Use Chrome or Edge desktop browser.');
+      return;
+    }
+    await connectSerial();
+  });
+
+  disconnectBtn.addEventListener('click', async () => {
+    if (!port) {
+      alert('Not connected.');
+      return;
+    }
+    await disconnectSerial();
+  });
+
+  // Manual refresh: can also send a character to request immediate data (optional)
+  refreshBtn.addEventListener('click', async () => {
+    if (port && port.writable) {
+      try {
+        const writer = port.writable.getWriter();
+        // Send a newline to potentially trigger data (Arduino loop runs continuously anyway)
+        await writer.write(new Uint8Array([10])); // newline
+        writer.releaseLock();
+        console.log('Request sent');
+      } catch (err) {
+        console.warn('Write error:', err);
+        // if write fails, maybe disconnected
+        await disconnectSerial();
+      }
+    } else {
+      alert('Arduino not connected. Please connect first.');
+    }
+  });
+
+  // Copy Arduino code functionality
+  document.getElementById('copyCodeBtn').addEventListener('click', () => {
+    const codeBlock = document.getElementById('arduinoCode').innerText;
+    navigator.clipboard.writeText(codeBlock).then(() => {
+      const btn = document.getElementById('copyCodeBtn');
+      btn.textContent = '✅ Copied!';
+      setTimeout(() => {
+        btn.textContent = '📋 Copy Code';
+      }, 1800);
+    }).catch(err => {
+      alert('Failed to copy: ' + err);
+    });
+  });
+
+  // Cleanup on page unload
+  window.addEventListener('beforeunload', async () => {
+    if (port) {
+      keepReading = false;
+      try { await port.close(); } catch(e) {}
+    }
+  });
+
+  // Initial state
+  setConnectedState(false);
+</script>
+</body>
+  </html>
